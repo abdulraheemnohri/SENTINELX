@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelX | Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #0a0a0a;
+            color: #e5e7eb;
+        }
+        .accent-glow {
+            box-shadow: 0 0 20px rgba(37, 99, 244, 0.2);
+        }
+        .border-accent {
+            border-color: #2563f4;
+        }
+        .text-accent {
+            color: #2563f4;
+        }
+        .bg-accent {
+            background-color: #2563f4;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex">
+    <!-- Sidebar -->
+    <aside class="w-64 border-r border-gray-800 p-6 flex flex-col gap-8 bg-[#0d0d0d]">
+        <div class="flex items-center gap-2 text-2xl font-bold tracking-tighter text-accent">
+            🛡️ SENTINELX
+        </div>
+        <nav class="flex flex-col gap-2">
+            <a href="#" class="p-3 rounded-lg bg-accent text-white">Command Center</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-gray-800 transition">AI Intelligence</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-gray-800 transition">Cyber Lab</a>
+            <a href="#" class="p-3 rounded-lg hover:bg-gray-800 transition">Activity Log</a>
+        </nav>
+        <div class="mt-auto">
+            <div class="p-4 rounded-xl bg-gray-900 border border-gray-800">
+                <div class="text-xs text-gray-500 uppercase">System Status</div>
+                <div class="text-green-500 font-medium">PROTECTED</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8 overflow-y-auto">
+        <header class="flex justify-between items-center mb-10">
+            <div>
+                <h1 class="text-3xl font-bold">Security Command Center</h1>
+                <p class="text-gray-500">Autonomous Self-Learning Firewall System</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="runSimulation('DDoS')" class="px-6 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium transition">Simulate DDoS</button>
+                <button onclick="runSimulation('Port Scan')" class="px-6 py-2 border border-gray-700 hover:bg-gray-800 rounded-lg font-medium transition">Simulate Port Scan</button>
+            </div>
+        </header>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="p-6 rounded-2xl bg-[#111] border border-gray-800 accent-glow">
+                <div class="text-gray-500 mb-1">Defense Mode</div>
+                <div class="text-2xl font-bold" id="stat-mode">BALANCED</div>
+            </div>
+            <div class="p-6 rounded-2xl bg-[#111] border border-gray-800 accent-glow">
+                <div class="text-gray-500 mb-1">Threats Blocked</div>
+                <div class="text-2xl font-bold text-accent" id="stat-blocked">0</div>
+            </div>
+            <div class="p-6 rounded-2xl bg-[#111] border border-gray-800 accent-glow">
+                <div class="text-gray-500 mb-1">Risk Assessment</div>
+                <div class="text-2xl font-bold text-yellow-500">LOW</div>
+            </div>
+        </div>
+
+        <!-- Activity Table -->
+        <div class="p-6 rounded-2xl bg-[#111] border border-gray-800">
+            <h2 class="text-xl font-bold mb-6">Recent Activity Log</h2>
+            <table class="w-full text-left">
+                <thead class="border-b border-gray-800">
+                    <tr>
+                        <th class="pb-4 text-gray-500 font-medium">Timestamp</th>
+                        <th class="pb-4 text-gray-500 font-medium">Source IP</th>
+                        <th class="pb-4 text-gray-500 font-medium">Attack Type</th>
+                        <th class="pb-4 text-gray-500 font-medium">Risk Score</th>
+                        <th class="pb-4 text-gray-500 font-medium">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="log-body">
+                    <!-- Logs will be injected here -->
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        async function fetchStats() {
+            const res = await fetch('/api/stats');
+            const data = await res.json();
+            document.getElementById('stat-mode').innerText = data.mode.toUpperCase();
+            document.getElementById('stat-blocked').innerText = data.threats_blocked;
+        }
+
+        async function fetchLogs() {
+            const res = await fetch('/api/logs');
+            const logs = await res.json();
+            const body = document.getElementById('log-body');
+            body.innerHTML = '';
+            logs.reverse().forEach(log => {
+                const row = document.createElement('tr');
+                row.className = "border-b border-gray-900";
+                row.innerHTML = `
+                    <td class="py-4 text-sm text-gray-400">${new Date(log.timestamp * 1000).toLocaleTimeString()}</td>
+                    <td class="py-4 font-mono text-sm">${log.src_ip}</td>
+                    <td class="py-4">${log.attack_type}</td>
+                    <td class="py-4"><span class="px-2 py-1 rounded text-xs ${log.risk_score > 0.6 ? 'bg-red-900 text-red-200' : 'bg-green-900 text-green-200'}">${log.risk_score}</span></td>
+                    <td class="py-4 font-bold ${log.action === 'BLOCK' ? 'text-red-500' : 'text-accent'}">${log.action}</td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        async function runSimulation(type) {
+            await fetch('/api/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ attack_type: type })
+            });
+            fetchStats();
+            fetchLogs();
+        }
+
+        // Poll for updates
+        setInterval(() => {
+            fetchStats();
+            fetchLogs();
+        }, 5000);
+
+        // Initial load
+        fetchStats();
+        fetchLogs();
+    </script>
+</body>
+</html>
